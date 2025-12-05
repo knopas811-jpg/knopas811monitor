@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>MQTT Мониторинг</title>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    body { font-family: Arial; padding: 20px; background: #f0f0f0; }
+    .card { background: white; padding: 20px; margin-bottom: 20px; border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    h2 { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<h1>Мониторинг MQTT</h1>
+
+<div class="card">
+    <h2>Текущее значение:</h2>
+    <div id="value">Ожидание данных…</div>
+</div>
+
+<div class="card">
+    <h2>График:</h2>
+    <canvas id="chart" height="120"></canvas>
+</div>
+
+<script>
+    // Подключение к MQTT WebSocket брокеру
+    const client = mqtt.connect("ws://maqiatto.com:8883/mqtt", {
+    username: "knopas811@gmail.com",
+    password: "z1s2e34aw"
+});
+
+    const topic = "knopas811@gmail.com/temp"; // поменяй на свой топик
+
+    client.on("connect", () => {
+        console.log("MQTT connected");
+        client.subscribe(topic);
+    });
+
+    // Элементы графика
+    const ctx = document.getElementById("chart").getContext("2d");
+
+    const chart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Данные",
+                data: [],
+                borderWidth: 2,
+                fill: false
+            }]
+        },
+        options: {
+            animation: false,
+            scales: {
+                x: { display: false },
+                y: { beginAtZero: false }
+            }
+        }
+    });
+
+    // При получении данных
+    client.on("message", (topic, message) => {
+        const value = message.toString();
+
+        // Показать текущее значение
+        document.getElementById("value").textContent = value;
+
+        // Добавить точку на график
+        chart.data.labels.push("");
+        chart.data.datasets[0].data.push(Number(value));
+
+        // Ограничиваем длину графика
+        if (chart.data.labels.length > 100) {
+            chart.data.labels.shift();
+            chart.data.datasets[0].data.shift();
+        }
+
+        chart.update();
+    });
+</script>
+
+</body>
+</html>
